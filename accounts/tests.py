@@ -23,8 +23,10 @@ class AccountWorkflowTests(TestCase):
         user = User.objects.get(username='new_student')
         self.assertTrue(user.check_password('Safe-Password-827!x'))
         self.assertEqual(user.userprofile.role, 'user')
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
 
-    def test_application_admin_login_redirects_to_admin_dashboard(self):
+    def test_application_admin_login_redirects_to_unified_admin(self):
         user = User.objects.create_user(username='app_admin', password='Valid-Password-827!x')
         UserProfile.objects.create(user=user, role='admin')
 
@@ -33,7 +35,7 @@ class AccountWorkflowTests(TestCase):
             'password': 'Valid-Password-827!x',
         })
 
-        self.assertRedirects(response, reverse('admin_dashboard'))
+        self.assertRedirects(response, reverse('admin:index'))
 
     def test_login_success_authenticates_and_redirects_to_dashboard(self):
         User.objects.create_user(username='student', password='Valid-Password-827!x')
@@ -81,6 +83,8 @@ class AccountWorkflowTests(TestCase):
         self.assertEqual(user.first_name, 'Updated')
         self.assertEqual(user.email, 'new@example.com')
         self.assertEqual(profile.role, 'user')
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
 
     def test_profile_view_handles_missing_profile_without_assigning_a_role(self):
         user = User.objects.create_user(username='orphan', password='Valid-Password-827!x')

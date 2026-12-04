@@ -48,7 +48,10 @@ def user_login(request):
                 return redirect('login')
 
             if profile.role == 'admin':
-                return redirect('admin_dashboard')
+                return redirect('admin:index')
+
+            if user.is_staff:
+                return redirect('admin:index')
 
             return redirect('user_dashboard')
 

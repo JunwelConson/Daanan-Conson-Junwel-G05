@@ -1,0 +1,28 @@
+{% extends "admin/index.html" %}
+
+{% block content %}
+    {% if daanan_stats %}
+        <section class="daanan-admin-summary" aria-labelledby="daanan-summary-title">
+            <h2 id="daanan-summary-title">Daanan overview</h2>
+            <div class="daanan-admin-stats">
+                <article class="daanan-admin-stat"><span>Registered users</span><strong>{{ daanan_stats.total_users }}</strong></article>
+                <article class="daanan-admin-stat"><span>Places</span><strong>{{ daanan_stats.total_places }}</strong></article>
+                <article class="daanan-admin-stat"><span>Accessibility features</span><strong>{{ daanan_stats.total_features }}</strong></article>
+                <article class="daanan-admin-stat"><span>Places shared in the last 7 days</span><strong>{{ daanan_stats.recent_places_count }}</strong></article>
+            </div>
+            <section class="daanan-admin-recent" aria-labelledby="daanan-recent-title">
+                <h3 id="daanan-recent-title">Recent place submissions</h3>
+                {% if daanan_stats.recent_places %}
+                    <ul>
+                        {% for place in daanan_stats.recent_places %}
+                            <li><a href="{% url 'admin:places_place_change' place.pk %}">{{ place.name }}</a><span>{{ place.address }} · {{ place.created_by.username }} · {{ place.created_at|date:"M j, Y" }}</span></li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p>No places have been submitted yet.</p>
+                {% endif %}
+            </section>
+        </section>
+    {% endif %}
+    {{ block.super }}
+{% endblock %}
