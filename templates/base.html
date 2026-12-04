@@ -17,10 +17,13 @@
 
             {% if user.is_authenticated %}
                 {% if user.userprofile.role == 'admin' %}
-                    <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+                    <a href="{% url 'admin:index' %}">Administration</a>
                 {% else %}
                     <a href="{% url 'user_dashboard' %}">Dashboard</a>
                     <a href="{% url 'user_dashboard' %}#my-contributions">My Places</a>
+                {% endif %}
+                {% if user.is_staff and user.userprofile.role != 'admin' %}
+                    <a href="{% url 'admin:index' %}">Admin</a>
                 {% endif %}
                 <a href="{% url 'places:list' %}">Explore Places</a>
                 <a href="{% url 'profile' %}">Profile</a>
