@@ -8,8 +8,11 @@ __pycache__/
 venv/
 env/
 
-# Django database
+# Django databases
 *.sqlite3
+
+# User-uploaded media
+media/
 
 # Environment variables and secrets
 .env
@@ -26,4 +29,3 @@ Thumbs.db
 
 # Django generated files
 staticfiles/
-media/
