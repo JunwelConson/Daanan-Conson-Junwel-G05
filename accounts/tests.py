@@ -16,12 +16,24 @@ class AccountWorkflowTests(TestCase):
             'email': 'student@example.com',
             'password1': 'Safe-Password-827!x',
             'password2': 'Safe-Password-827!x',
+            'role': 'admin',
         })
 
         self.assertRedirects(response, reverse('login'))
         user = User.objects.get(username='new_student')
         self.assertTrue(user.check_password('Safe-Password-827!x'))
         self.assertEqual(user.userprofile.role, 'user')
+
+    def test_application_admin_login_redirects_to_admin_dashboard(self):
+        user = User.objects.create_user(username='app_admin', password='Valid-Password-827!x')
+        UserProfile.objects.create(user=user, role='admin')
+
+        response = self.client.post(reverse('login'), {
+            'username': 'app_admin',
+            'password': 'Valid-Password-827!x',
+        })
+
+        self.assertRedirects(response, reverse('admin_dashboard'))
 
     def test_login_success_authenticates_and_redirects_to_dashboard(self):
         User.objects.create_user(username='student', password='Valid-Password-827!x')
