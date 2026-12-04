@@ -1,15 +1,80 @@
 {% extends 'base.html' %}
 
 {% block title %}
-Admin Dashboard | Daanan
+Platform Overview | Daanan
 {% endblock %}
 
 {% block content %}
+<section class="admin-hero" aria-labelledby="admin-dashboard-title">
+    <p class="eyebrow">Daanan administration</p>
+    <h1 id="admin-dashboard-title">Platform Overview</h1>
+    <p>Welcome, {{ request.user.username }}. Review platform activity and manage community places.</p>
+</section>
 
-<h1>Welcome to the Daanan Admin Dashboard!</h1>
+<section class="admin-stats" aria-label="Platform statistics">
+    <article class="admin-stat-card">
+        <p class="admin-stat-label">Registered users</p>
+        <p class="admin-stat-value">{{ total_users }}</p>
+    </article>
+    <article class="admin-stat-card">
+        <p class="admin-stat-label">Places</p>
+        <p class="admin-stat-value">{{ total_places }}</p>
+    </article>
+    <article class="admin-stat-card">
+        <p class="admin-stat-label">Accessibility features</p>
+        <p class="admin-stat-value">{{ total_features }}</p>
+    </article>
+    <article class="admin-stat-card">
+        <p class="admin-stat-label">Places added in the last 7 days</p>
+        <p class="admin-stat-value">{{ recent_places_count }}</p>
+    </article>
+</section>
 
-<p>You are successfully logged in as an administrator.</p>
+<section class="dashboard-section" aria-labelledby="place-management-title">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Community directory</p>
+            <h2 id="place-management-title">Place Management</h2>
+        </div>
+        <a class="button button-primary" href="{% url 'places:create' %}">Add a Place</a>
+    </div>
 
-<p>Username: {{ request.user.username }}</p>
+    {% if places %}
+        <div class="admin-table-wrapper">
+            <table class="admin-place-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Place name</th>
+                        <th scope="col">Address</th>
+                        <th scope="col">Created by</th>
+                        <th scope="col">Date created</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for place in places %}
+                        <tr>
+                            <th scope="row">{{ place.name }}</th>
+                            <td>{{ place.address }}</td>
+                            <td>{{ place.created_by.username }}</td>
+                            <td><time datetime="{{ place.created_at|date:'c' }}">{{ place.created_at|date:'M j, Y' }}</time></td>
+                            <td class="admin-place-actions">
+                                <a href="{% url 'places:detail' pk=place.pk %}">View</a>
+                                <a href="{% url 'places:update' pk=place.pk %}">Edit</a>
+                                <a href="{% url 'places:delete' pk=place.pk %}">Delete</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <h3>No places have been added yet</h3>
+            <p>The directory will appear here when the community shares its first place.</p>
+            <a href="{% url 'places:create' %}">Add the first place</a>
+        </div>
+    {% endif %}
+</section>
 
 {% endblock %}

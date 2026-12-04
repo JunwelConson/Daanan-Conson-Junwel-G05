@@ -40,7 +40,6 @@ def place_list(request):
     )
     return render(request, 'places/place_list.html', {'places': places})
 
-
 def place_detail(request, pk):
     place = get_object_or_404(
         Place.objects.select_related('created_by').prefetch_related(
