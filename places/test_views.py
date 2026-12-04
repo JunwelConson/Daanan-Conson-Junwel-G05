@@ -25,19 +25,22 @@ class PlaceManagementViewTests(TestCase):
             role='user',
         )
 
-    def test_anonymous_user_cannot_open_place_list(self):
-        response = self.client.get(reverse('places:list'))
-
-        self.assertEqual(response.status_code, 302)
-        self.assertIn('/login', response.url)
-
-    def test_anonymous_user_cannot_open_place_detail(self):
-        response = self.client.get(
-            reverse('places:detail', args=[1])
+    def test_anonymous_users_can_browse_public_place_pages(self):
+        place = Place.objects.create(
+            name='Public Library',
+            address='Cebu City',
+            created_by=self.user,
         )
 
-        self.assertEqual(response.status_code, 302)
-        self.assertIn('/login', response.url)
+        list_response = self.client.get(reverse('places:list'))
+        response = self.client.get(
+            reverse('places:detail', args=[place.pk])
+        )
+
+        self.assertEqual(list_response.status_code, 200)
+        self.assertContains(list_response, 'Public Library')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Public Library')
 
     def test_authenticated_user_can_open_place_creation_page(self):
         self.client.login(

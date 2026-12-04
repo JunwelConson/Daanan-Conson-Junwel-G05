@@ -6,6 +6,7 @@ from django.contrib.auth import logout
 from .forms import LoginForm, RegistrationForm, ProfileUpdateForm
 from .models import UserProfile
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 
 
 
@@ -46,6 +47,9 @@ def user_login(request):
                 )
                 return redirect('login')
 
+            if profile.role == 'admin':
+                return redirect('admin_dashboard')
+
             return redirect('user_dashboard')
 
     else:
@@ -54,6 +58,7 @@ def user_login(request):
     return render(request, 'accounts/login.html', {'form': form})
 
 
+@require_POST
 def user_logout(request):
     logout(request)
     messages.success(request, 'You have successfully logged out.')
@@ -76,7 +81,7 @@ def profile(request):
     else:
         form = ProfileUpdateForm(instance=request.user)
 
-    user_profile = UserProfile.objects.get(user=request.user)
+    user_profile = UserProfile.objects.filter(user=request.user).first()
 
     return render(request, 'accounts/profile.html', {
         'form': form,

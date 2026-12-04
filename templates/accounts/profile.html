@@ -11,7 +11,11 @@ My Profile | Daanan
 <p>Manage your Daanan account information.</p>
 
 <h3>Account Role</h3>
-<p>{{ user_profile.get_role_display }}</p>
+{% if user_profile %}
+    <p>{{ user_profile.get_role_display }}</p>
+{% else %}
+    <p>No application role is assigned to this account.</p>
+{% endif %}
 
 <h3>Edit Profile Information</h3>
 

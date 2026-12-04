@@ -2,9 +2,11 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.db.models.deletion import ProtectedError
+from django.urls import reverse
 
+from accounts.models import UserProfile
 from .models import AccessibilityFeature, Place, PlaceAccessibility
 
 
@@ -116,3 +118,147 @@ class PlaceManagementModelTests(TestCase):
         self.assertEqual(str(place), 'Central Library')
         self.assertEqual(str(feature), 'Ramp')
         self.assertEqual(str(association), 'Central Library - Ramp')
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class PlaceWorkflowPermissionTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username='owner', password='Valid-Password-827!x')
+        self.owner_profile = UserProfile.objects.create(user=self.owner, role='user')
+        self.other_user = User.objects.create_user(username='other', password='Valid-Password-827!x')
+        UserProfile.objects.create(user=self.other_user, role='user')
+        self.place = Place.objects.create(
+            name='Central Library',
+            address='10 Main Street',
+            created_by=self.owner,
+        )
+
+    def test_anonymous_visitors_can_browse_directory_and_place_detail(self):
+        list_response = self.client.get(reverse('places:list'))
+        detail_response = self.client.get(
+            reverse('places:detail', kwargs={'pk': self.place.pk})
+        )
+
+        self.assertEqual(list_response.status_code, 200)
+        self.assertContains(list_response, 'Central Library')
+        self.assertEqual(detail_response.status_code, 200)
+        self.assertContains(detail_response, 'Central Library')
+
+    def test_anonymous_users_are_redirected_from_protected_actions(self):
+        targets = (
+            reverse('places:create'),
+            reverse('places:update', kwargs={'pk': self.place.pk}),
+            reverse('places:delete', kwargs={'pk': self.place.pk}),
+        )
+
+        for target in targets:
+            with self.subTest(target=target):
+                response = self.client.get(target)
+                self.assertEqual(response.status_code, 302)
+                self.assertIn(reverse('login'), response['Location'])
+
+    def test_missing_profile_cannot_create_places(self):
+        user = User.objects.create_user(username='no_profile', password='Valid-Password-827!x')
+        self.client.force_login(user)
+
+        response = self.client.get(reverse('places:create'))
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(UserProfile.objects.filter(user=user).exists())
+
+    def test_owner_can_edit_own_place(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.post(
+            reverse('places:update', kwargs={'pk': self.place.pk}),
+            {
+                'name': 'Updated Library',
+                'address': '12 Main Street',
+                'latitude': '',
+                'longitude': '',
+                'description': 'Updated details',
+                'accessibility_records-TOTAL_FORMS': '1',
+                'accessibility_records-INITIAL_FORMS': '0',
+                'accessibility_records-MIN_NUM_FORMS': '0',
+                'accessibility_records-MAX_NUM_FORMS': '1000',
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse('places:detail', kwargs={'pk': self.place.pk}),
+        )
+        self.place.refresh_from_db()
+        self.assertEqual(self.place.name, 'Updated Library')
+        self.assertEqual(self.place.created_by, self.owner)
+
+    def test_owner_can_delete_own_place(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.post(
+            reverse('places:delete', kwargs={'pk': self.place.pk})
+        )
+
+        self.assertRedirects(response, reverse('places:list'))
+        self.assertFalse(Place.objects.filter(pk=self.place.pk).exists())
+
+    def test_non_owner_receives_forbidden_for_edit_and_delete(self):
+        self.client.force_login(self.other_user)
+
+        edit_response = self.client.post(
+            reverse('places:update', kwargs={'pk': self.place.pk}),
+            {'name': 'Unauthorized Change'},
+        )
+        delete_response = self.client.post(
+            reverse('places:delete', kwargs={'pk': self.place.pk})
+        )
+
+        self.assertEqual(edit_response.status_code, 403)
+        self.assertEqual(delete_response.status_code, 403)
+        self.place.refresh_from_db()
+        self.assertEqual(self.place.name, 'Central Library')
+        self.assertTrue(Place.objects.filter(pk=self.place.pk).exists())
+
+    def test_application_admin_can_manage_another_users_place(self):
+        admin_user = User.objects.create_user(
+            username='app_admin', password='Valid-Password-827!x'
+        )
+        UserProfile.objects.create(user=admin_user, role='admin')
+        self.client.force_login(admin_user)
+
+        edit_response = self.client.post(
+            reverse('places:update', kwargs={'pk': self.place.pk}),
+            {
+                'name': 'Admin Updated Library',
+                'address': '10 Main Street',
+                'latitude': '',
+                'longitude': '',
+                'description': '',
+                'accessibility_records-TOTAL_FORMS': '1',
+                'accessibility_records-INITIAL_FORMS': '0',
+                'accessibility_records-MIN_NUM_FORMS': '0',
+                'accessibility_records-MAX_NUM_FORMS': '1000',
+            },
+        )
+        self.assertRedirects(
+            edit_response,
+            reverse('places:detail', kwargs={'pk': self.place.pk}),
+        )
+        self.place.refresh_from_db()
+        self.assertEqual(self.place.name, 'Admin Updated Library')
+
+        delete_response = self.client.post(
+            reverse('places:delete', kwargs={'pk': self.place.pk})
+        )
+        self.assertRedirects(delete_response, reverse('places:list'))
+        self.assertFalse(Place.objects.filter(pk=self.place.pk).exists())
+
+    def test_delete_get_only_displays_confirmation_and_does_not_delete(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.get(
+            reverse('places:delete', kwargs={'pk': self.place.pk})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(Place.objects.filter(pk=self.place.pk).exists())

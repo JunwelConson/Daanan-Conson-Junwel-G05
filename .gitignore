@@ -27,3 +27,5 @@ media/
 .DS_Store
 Thumbs.db
 
+# Django generated files
+staticfiles/

@@ -253,6 +253,95 @@ select:focus-visible {
     margin: 0;
 }
 
+.admin-hero {
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    background: var(--color-mint);
+    border: 1px solid var(--color-border);
+    border-radius: 1.25rem;
+}
+
+.admin-hero h1 {
+    margin: 0;
+    color: var(--color-teal);
+    line-height: 1.2;
+}
+
+.admin-hero > p:last-child {
+    margin-bottom: 0;
+}
+
+.admin-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.admin-stat-card {
+    min-height: 8rem;
+    padding: 1.25rem;
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: 1rem;
+    box-shadow: var(--shadow-card);
+}
+
+.admin-stat-label {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.92rem;
+    font-weight: 650;
+}
+
+.admin-stat-value {
+    margin: 0.35rem 0 0;
+    color: var(--color-teal);
+    font-size: 2rem;
+    font-weight: 750;
+    line-height: 1.2;
+}
+
+.admin-table-wrapper {
+    overflow-x: auto;
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: 1rem;
+    box-shadow: var(--shadow-card);
+}
+
+.admin-place-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.admin-place-table th,
+.admin-place-table td {
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+}
+
+.admin-place-table thead th {
+    background: #edf8f2;
+    color: var(--color-teal);
+    font-size: 0.9rem;
+}
+
+.admin-place-table tbody tr:last-child th,
+.admin-place-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.admin-place-actions {
+    white-space: nowrap;
+}
+
+.admin-place-actions a {
+    margin-right: 0.55rem;
+    font-weight: 650;
+}
+
 @media (max-width: 42rem) {
     .site-header,
     .dashboard-hero,
